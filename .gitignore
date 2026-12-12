@@ -1,0 +1,57 @@
+# Binaries
+/bin/
+/go-infra-tools
+*.exe
+*.test
+*.prof
+
+# Build output
+/dist/
+/release/
+*.tar.gz
+*.zip
+checksums.txt
+
+# Dependencies
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage.out
+coverage.html
+*.coverprofile
+
+# Environment
+.env
+.env.local
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+
+# Temporary
+tmp/
+temp/
+*.tmp
