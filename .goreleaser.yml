@@ -1,0 +1,122 @@
+# GoReleaser configuration
+# https://goreleaser.com
+
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+    - go generate ./...
+
+builds:
+  - id: go-infra-tools
+    main: ./cmd/go-infra-tools
+    binary: go-infra-tools
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+      - -X main.builtBy=goreleaser
+    flags:
+      - -trimpath
+    tags:
+      - netgo
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+  - formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: 'checksums.txt'
+  algorithm: sha256
+
+signs:
+  - artifacts: checksums
+    cmd: cosign
+    args:
+      - sign-blob
+      - --output-signature=${SIGNATURE}
+      - --output-certificate=${CERTIFICATE}
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^chore:'
+      - '^test:'
+      - '^ci:'
+  groups:
+    - title: '🚀 Features'
+      regexp: '^feat:'
+    - title: '🐛 Bug Fixes'
+      regexp: '^fix:'
+    - title: '📚 Documentation'
+      regexp: '^docs:'
+    - title: '🔧 Refactoring'
+      regexp: '^refactor:'
+    - title: '⚙️ Chores'
+      regexp: '^chore:'
+
+release:
+  github:
+    owner: liraa021
+    name: go-infra-tools
+  draft: false
+  prerelease: auto
+  mode: replace
+  name_template: '{{.ProjectName}} v{{.Version}}'
+  header: |
+    # go-infra-tools v{{.Version}}
+    
+    Production-grade CLI tools for Cloud Infrastructure automation.
+  footer: |
+    ---
+    **Full Changelog**: https://github.com/liraa021/go-infra-tools/compare/{{.PreviousTag}}...{{.Tag}}
+    
+    **Docker**: `docker pull ghcr.io/liraa021/go-infra-tools:{{.Version}}`
+
+publishers:
+  - github:
+      owner: liraa021
+      repo: go-infra-tools
+  - docker:
+      image_templates:
+        - "ghcr.io/liraa021/go-infra-tools:{{ .Version }}"
+        - "ghcr.io/liraa021/go-infra-tools:latest"
+      ids:
+        - go-infra-tools
+      buildcontexts:
+        - "."
+      dockers:
+        - dockerfile: Dockerfile
+          goos: linux
+          goarch: amd64
+        - dockerfile: Dockerfile
+          goos: linux
+          goarch: arm64
+
+sboms:
+  - artifacts: archive
+    format: spdx-json
